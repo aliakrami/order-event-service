@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: order-event-service
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all                     # wait for all replicas to acknowledge
+      retries: 3
+      properties:
+        enable.idempotence: true    # exactly-once producer semantics
+
+    consumer:
+      group-id: order-event-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "ir.aliakrami.orderevent.model"
+
+kafka:
+  topics:
+    order-created: order.created
+    order-cancelled: order.cancelled
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    ir.aliakrami: DEBUG
+    org.apache.kafka: WARN
